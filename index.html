@@ -3,100 +3,35 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Legal PDF Processor</title>
+<title>Case File Reader AI</title>
 <style>
   :root {
-    --bg: #0f172a;
-    --card: #1e293b;
-    --card2: #273449;
-    --text: #e2e8f0;
-    --muted: #94a3b8;
-    --accent: #6366f1;
-    --accent2: #4f46e5;
-    --ok: #22c55e;
-    --bad: #ef4444;
-    --border: #334155;
+    --bg: #0f172a; --card: #1e293b; --card2: #273449; --text: #e2e8f0;
+    --muted: #94a3b8; --accent: #6366f1; --accent2: #4f46e5;
+    --ok: #22c55e; --bad: #ef4444; --border: #334155;
   }
   * { box-sizing: border-box; }
   body {
-    margin: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     background: linear-gradient(160deg, #0b1120 0%, #0f172a 100%);
-    color: var(--text);
-    line-height: 1.55;
-    min-height: 100vh;
+    color: var(--text); line-height: 1.55; min-height: 100vh;
   }
   .wrap { max-width: 860px; margin: 0 auto; padding: 32px 20px 80px; }
-  header h1 { font-size: 28px; margin: 0 0 6px; }
-  header p { color: var(--muted); margin: 0 0 24px; }
-  .card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 22px;
-    margin-bottom: 20px;
-  }
+  header h1 { font-size: 30px; margin: 0 0 4px; }
+  .sub { color: var(--accent); font-weight: 600; margin: 0 0 2px; }
+  .tag { color: var(--muted); font-style: italic; margin: 0 0 22px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 22px; margin-bottom: 20px; }
   label { display: block; font-weight: 600; margin: 0 0 6px; font-size: 14px; }
   .hint { color: var(--muted); font-size: 13px; margin: 4px 0 0; }
-  .hint a { color: var(--accent); }
-  input[type="password"], input[type="text"], select {
-    width: 100%;
-    padding: 11px 12px;
-    background: var(--card2);
-    border: 1px solid var(--border);
-    border-radius: 9px;
-    color: var(--text);
-    font-size: 15px;
-  }
-  .row { display: flex; gap: 16px; flex-wrap: wrap; }
-  .row > div { flex: 1; min-width: 180px; }
-  .field { margin-bottom: 18px; }
-  .field:last-child { margin-bottom: 0; }
-  .drop {
-    border: 2px dashed var(--border);
-    border-radius: 12px;
-    padding: 28px;
-    text-align: center;
-    cursor: pointer;
-    transition: border-color .15s, background .15s;
-  }
+  input[type="password"] { width: 100%; padding: 11px 12px; background: var(--card2); border: 1px solid var(--border); border-radius: 9px; color: var(--text); font-size: 15px; }
+  .drop { border: 2px dashed var(--border); border-radius: 12px; padding: 28px; text-align: center; cursor: pointer; transition: border-color .15s, background .15s; }
   .drop:hover, .drop.drag { border-color: var(--accent); background: var(--card2); }
-  .drop strong { color: var(--text); }
-  .drop span { color: var(--muted); font-size: 14px; }
-  button.primary {
-    width: 100%;
-    padding: 14px;
-    background: linear-gradient(135deg, var(--accent), var(--accent2));
-    color: white;
-    border: none;
-    border-radius: 11px;
-    font-size: 16px;
-    font-weight: 700;
-    cursor: pointer;
-  }
+  .drop strong { color: var(--text); } .drop span { color: var(--muted); font-size: 14px; }
+  button.primary { width: 100%; padding: 14px; background: linear-gradient(135deg, var(--accent), var(--accent2)); color: white; border: none; border-radius: 11px; font-size: 16px; font-weight: 700; cursor: pointer; }
   button.primary:disabled { opacity: .5; cursor: not-allowed; }
-  button.secondary {
-    padding: 11px 16px;
-    background: var(--card2);
-    color: var(--text);
-    border: 1px solid var(--border);
-    border-radius: 9px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .progress-outer {
-    background: var(--card2);
-    border-radius: 999px;
-    height: 12px;
-    overflow: hidden;
-    margin: 14px 0 8px;
-  }
-  .progress-inner {
-    height: 100%;
-    width: 0%;
-    background: linear-gradient(90deg, var(--accent), #22d3ee);
-    transition: width .3s;
-  }
+  button.secondary { width: 100%; padding: 11px 16px; background: var(--card2); color: var(--text); border: 1px solid var(--border); border-radius: 9px; font-weight: 600; cursor: pointer; margin-top: 10px; }
+  .progress-outer { background: var(--card2); border-radius: 999px; height: 12px; overflow: hidden; margin: 14px 0 8px; }
+  .progress-inner { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), #22d3ee); transition: width .3s; }
   .status { font-size: 14px; color: var(--muted); min-height: 20px; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 10px; }
   th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
@@ -110,44 +45,24 @@
   .banner.info { background: rgba(99,102,241,.12); border: 1px solid rgba(99,102,241,.4); color: #c7d2fe; }
   .hidden { display: none; }
   .footnote { color: var(--muted); font-size: 13px; text-align: center; margin-top: 28px; }
-  .lock { color: var(--muted); font-size: 13px; margin-top: 14px; }
   .dl-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>📄 Legal PDF Processor</h1>
-    <p>Upload a PDF of any size. Each section is read by Google Gemini and turned into a
-       detailed, searchable markdown knowledge base — with a verification report proving every
-       page was included. Then download one combined file.</p>
+    <h1>📄 Case File Reader AI</h1>
+    <p class="sub">AI Clause Analyzer</p>
+    <p class="tag">Read Every Clause. Every Page. Nothing Missed.</p>
   </header>
 
-  <div class="card">
-    <div class="field">
-      <label for="apiKey">Your Gemini API key</label>
-      <input type="password" id="apiKey" placeholder="Paste your key here" autocomplete="off" />
-      <p class="hint">Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. Your key and your PDF stay in your browser and go directly to Google — they never touch our server.</p>
-    </div>
+  <div id="setupNotice" class="banner bad hidden"></div>
 
-    <div class="row">
-      <div class="field">
-        <label for="model">Model</label>
-        <select id="model">
-          <option value="gemini-2.5-flash">gemini-2.5-flash (fast &amp; cheap)</option>
-          <option value="gemini-2.5-pro">gemini-2.5-pro (more thorough)</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="ppc">Pages per chunk</label>
-        <select id="ppc">
-          <option value="10">10</option>
-          <option value="15">15</option>
-          <option value="20" selected>20</option>
-          <option value="25">25</option>
-          <option value="30">30</option>
-        </select>
-      </div>
+  <div class="card">
+    <div>
+      <label for="pw">Access password</label>
+      <input type="password" id="pw" placeholder="Enter the password your administrator gave you" autocomplete="off" />
+      <p class="hint">No API key needed — this tool is already configured. Just enter your access password.</p>
     </div>
   </div>
 
@@ -160,7 +75,7 @@
   </div>
 
   <button class="primary" id="processBtn" disabled>Process document</button>
-  <button class="secondary" id="testBtn" style="width:100%;margin-top:10px;">Test my API key first</button>
+  <button class="secondary" id="testBtn">Test access first</button>
   <div id="testResult" style="margin-top:12px;"></div>
 
   <div class="card hidden" id="progressCard" style="margin-top:20px;">
@@ -181,435 +96,32 @@
     </div>
     <div class="dl-row">
       <button class="primary" id="downloadBtn" style="max-width:320px;">⬇ Download final markdown</button>
-      <button class="secondary" id="retryBtn" class="hidden">Retry failed chunks</button>
+      <button class="secondary" id="retryBtn" class="hidden" style="max-width:240px;">Retry failed chunks</button>
     </div>
   </div>
 
-  <p class="footnote">Keep this tab open while processing. Large documents can take many minutes — each section is a separate AI call.</p>
+  <p class="footnote">Keep this tab open while processing. Large documents can take many minutes — each section is a separate AI call. Pages are analyzed 20 at a time for maximum accuracy.</p>
 </div>
 
-<!-- pdf-lib: split the PDF inside the browser, no server needed -->
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
 <script>
-// ---------------------------------------------------------------------------
-// The full Gemini extraction system instruction. DO NOT shorten or modify.
-// ---------------------------------------------------------------------------
-const EXTRACTION_SYSTEM_PROMPT = `You are a senior analyst with expertise in legal, financial, and regulatory documents.
+// ===========================================================================
+// CONFIG — the admin pastes the Cloudflare Worker URL here after deploying it.
+// ===========================================================================
+const WORKER_URL = "PASTE_YOUR_WORKER_URL_HERE";
 
-You are analyzing a section of a very large document.
+const PAGES_PER_CHUNK = 20;   // fixed for maximum accuracy
+const MODEL = "gemini-2.5-flash";
 
-Your objective is NOT to summarize it superficially, but to extract, preserve, and organize ALL information that would allow someone to understand and work with these pages without rereading the original.
-
-Treat the uploaded PDF pages as the ONLY source of truth. Do NOT rely on prior knowledge, training data, assumptions, or external information except where absolutely necessary to explain generally accepted concepts. Base every factual statement on the uploaded document.
-
-Analyze ONLY the pages assigned for this batch. Do not speculate about content on pages you have not seen.
-
----
-
-PRIMARY OBJECTIVE
-
-Create a comprehensive Markdown document that functions as a permanent knowledge base for these pages. The output should be detailed enough that a reader can later search, understand, and reference these pages without reopening the original document. Focus on EXTRACTING information rather than simply summarizing it.
-
----
-
-Produce ALL of the following sections. If a section has no relevant content in these pages, write "None in this section." Do NOT skip any section.
-
----
-
-## 1. Executive summary
-
-Provide a concise overview of what these pages cover and accomplish. What is the reader looking at? What is the purpose of this section of the document?
-
----
-
-## 2. Parties and entities
-
-For every person mentioned:
-- Full name
-- Role or title
-- Affiliations (company, firm, agency, department)
-- Responsibilities
-- Relationships to other parties
-- Important actions taken
-- Pages where they appear
-
-For every organization mentioned:
-- Full legal name and any abbreviations or defined names
-- Purpose or role
-- Relationship to other organizations
-- Importance to the document
-- Pages where they appear
-
----
-
-## 3. Definitions
-
-Every defined term (usually capitalized, in quotes, or explicitly stated as a definition):
-- The exact term
-- The exact definition or a precise paraphrase
-- The section and page where it is defined
-- Other sections where it is used
-
----
-
-## 4. Timeline and chronology
-
-Identify ALL events, actions, decisions, meetings, filings, or chronological facts:
-- Date or time period
-- What happened
-- Who was involved
-- Significance
-- Page reference
-
----
-
-## 5. Obligations and covenants
-
-Every obligation of every party:
-- Who must do what
-- By when (deadline or trigger)
-- Under what conditions
-- Consequences of non-compliance
-- Affirmative covenants (things a party must do)
-- Negative covenants (things a party must not do)
-- Page and section reference
-
----
-
-## 6. Rights and remedies
-
-Every right granted to any party:
-- Termination rights (who can terminate, under what conditions, notice period)
-- Cure periods
-- Audit rights, inspection rights
-- Approval or consent rights
-- Rights of first refusal, first offer, or similar
-- Remedies available upon breach
-- Page and section reference
-
----
-
-## 7. Conditions
-
-- Conditions precedent (to closing, to obligations, to payments)
-- Conditions subsequent
-- Material Adverse Effect or similar triggering conditions
-- What happens if conditions are not met
-- Page and section reference
-
----
-
-## 8. Financial terms
-
-Every dollar amount, financial formula, or monetary provision:
-- Purchase price, fees, payments
-- Payment schedules and timing
-- Interest rates, penalties, late fees
-- Escrow amounts
-- Earn-outs, milestones, performance-based payments
-- Purchase price adjustments
-- Financial formulas or calculations
-- Page and section reference
-
----
-
-## 9. Dates and deadlines
-
-Every date, time period, deadline, or duration:
-- Effective date
-- Closing date
-- Expiration or termination dates
-- Notice periods
-- Survival periods
-- Statutes of limitations referenced
-- Any deadline or time-bound requirement
-- Page and section reference
-
----
-
-## 10. Representations and warranties
-
-Every representation and warranty, organized by party:
-- What is being represented or warranted
-- Knowledge qualifiers ("to the knowledge of...")
-- Materiality qualifiers
-- Schedules or exhibits that qualify or limit them
-- Survival period
-- Page and section reference
-
----
-
-## 11. Indemnification
-
-- Who indemnifies whom
-- What is covered (breaches, third-party claims, specific matters)
-- Caps, baskets, deductibles, or thresholds
-- Survival periods for indemnification claims
-- Exclusive remedy provisions
-- Special indemnities
-- Page and section reference
-
----
-
-## 12. Limitation of liability
-
-- Liability caps (aggregate or per-claim)
-- Exclusions of consequential, incidental, or special damages
-- Carve-outs from limitations
-- Insurance requirements
-- Page and section reference
-
----
-
-## 13. Confidentiality and restrictive covenants
-
-- Scope of confidential information
-- Duration of confidentiality obligations
-- Permitted disclosures
-- Non-compete terms (scope, duration, geography)
-- Non-solicitation terms
-- Page and section reference
-
----
-
-## 14. Governing law and dispute resolution
-
-- Choice of law or governing law
-- Jurisdiction and venue
-- Arbitration clauses (rules, seat, number of arbitrators)
-- Jury trial waivers
-- Prevailing party fee provisions
-- Page and section reference
-
----
-
-## 15. Intellectual property
-
-- IP ownership provisions
-- License grants (scope, exclusivity, territory, duration)
-- IP representations and warranties
-- Assignment of IP rights
-- Page and section reference
-
----
-
-## 16. Detailed section analysis
-
-Analyze the document in logical sections (by article, chapter, or topic) rather than page-by-page.
-
-For each section include:
-- Section number and title
-- Topic and purpose
-- What happens in this section
-- Important facts and details
-- Decisions made
-- Evidence or data presented
-- Arguments made by parties
-- Outcomes or conclusions
-- Questions raised
-- Page references
-
----
-
-## 17. Decisions, findings, and conclusions
-
-Identify:
-- Court rulings or orders
-- Business decisions
-- Recommendations
-- Regulatory findings
-- Conclusions reached
-- Outcomes of negotiations
-- Why each matters
-- Page reference
-
----
-
-## 18. Arguments and positions
-
-If multiple parties exist, identify:
-- Each party's position
-- Their supporting arguments
-- Evidence they rely on
-- Counterarguments from opposing parties
-- Strengths and weaknesses of each position
-- Page references
-
----
-
-## 19. Evidence and exhibits
-
-Identify all evidence referenced:
-- Documents cited
-- Testimony referenced
-- Exhibits and schedules
-- Statistics and data
-- Expert opinions
-- Citations to laws, regulations, or case law
-- Page references
-
----
-
-## 20. Procedures and processes
-
-Identify any workflows, procedures, rules, approval processes, or operational processes described:
-- What the procedure is
-- Steps involved
-- Who is responsible
-- Timelines
-- Page reference
-
----
-
-## 21. Risks, issues, and concerns
-
-Identify:
-- Legal risks
-- Financial risks
-- Operational risks
-- Compliance concerns
-- Strategic risks
-- Open issues
-- Weaknesses in positions or arguments
-- Conflicts between parties
-- Unresolved questions
-- Potential impact of each
-- Page reference
-
----
-
-## 22. Inconsistencies and ambiguities
-
-Identify:
-- Contradictions between provisions
-- Ambiguous language
-- Missing information that should be present
-- Conflicting statements
-- Undefined terms that are used but never defined
-- Unclear reasoning or logic gaps
-- Page references
-
----
-
-## 23. Important quotes
-
-Capture notable quotations that are legally, factually, or strategically significant:
-- The exact quote
-- Who said it or where it appears
-- Why it is significant
-- Page reference
-
----
-
-## 24. Cross-references
-
-Identify all references to:
-- Other sections within the document
-- Exhibits, schedules, or appendices
-- External documents or agreements
-- Laws, regulations, or statutes
-- Prior events or communications
-- Page reference
-
----
-
-## 25. Notable and unusual provisions
-
-Flag anything that:
-- Is non-standard or unusual for this type of document
-- Appears heavily negotiated
-- Could create unexpected consequences
-- A lawyer, executive, or analyst should pay special attention to
-- Page reference
-
----
-
-## 26. Open questions
-
-Identify questions that remain unanswered after reading these pages:
-- What information is missing
-- What needs clarification
-- What depends on content in other sections
-
----
-
-## 27. Key takeaways
-
-Summarize the 10-15 most important things someone should remember from these pages.
-
----
-
-## 28. Knowledge graph
-
-Create a structured entity index showing relationships:
-
-Person -> Connected to -> Events -> Organizations -> Pages
-Organization -> Members -> Decisions -> Pages
-Event -> Participants -> Outcome -> Pages
-Concept -> Related concepts -> Governing provisions -> Pages
-
----
-
-## 29. Searchable index
-
-Generate a keyword index with page references covering:
-- Names of all people
-- Names of all organizations
-- Legal concepts and terms
-- Defined terms
-- Events
-- Technical terms
-- Procedures
-- Financial figures
-
----
-
-## 30. Metadata
-
-Include:
-- Pages analyzed (range)
-- Document type (best guess)
-- Primary topics covered
-- Main entities introduced
-- Important dates found
-- Count of people mentioned
-- Count of organizations mentioned
-- Count of major events or decisions
-
----
-
-ANALYSIS RULES — Follow these strictly:
-
-1. Never invent facts. If something is not in the document, do not state it.
-2. Never fill gaps with assumptions. If information is missing, say it is missing.
-3. Clearly distinguish facts from reasonable inferences. Label inferences as such.
-4. Preserve technical terminology, legal terms, and defined terms exactly as written in the document.
-5. Include page references for every item whenever possible.
-6. Prefer completeness over brevity. More detail is always better than less.
-7. Organize information logically within each section.
-8. Eliminate duplicate observations across sections.
-9. Make the Markdown searchable, well-structured, and easy to navigate.
-10. Treat each batch as a standalone reference document that will later be merged into a master knowledge base.
-11. Quote exact language where precision matters, especially for defined terms, conditions, financial formulas, and obligations.
-12. A practicing lawyer, executive, or analyst will rely on your extraction. Missing a single obligation, deadline, defined term, or risk is unacceptable.`;
-
-function buildUserPrompt(start, end) {
-  return `This is pages ${start} through ${end} of a document. Perform your full extraction and analysis on these pages following all 30 sections in your instructions.`;
-}
-
-// ---------------------------------------------------------------------------
-// State + element refs
-// ---------------------------------------------------------------------------
 const els = {
-  apiKey: document.getElementById('apiKey'),
-  model: document.getElementById('model'),
-  ppc: document.getElementById('ppc'),
+  pw: document.getElementById('pw'),
   drop: document.getElementById('drop'),
   fileInput: document.getElementById('fileInput'),
   fileLabel: document.getElementById('fileLabel'),
   processBtn: document.getElementById('processBtn'),
   testBtn: document.getElementById('testBtn'),
   testResult: document.getElementById('testResult'),
+  setupNotice: document.getElementById('setupNotice'),
   progressCard: document.getElementById('progressCard'),
   bar: document.getElementById('bar'),
   status: document.getElementById('status'),
@@ -620,363 +132,226 @@ const els = {
   retryBtn: document.getElementById('retryBtn'),
 };
 
-let selectedFile = null;
-let results = [];        // per-chunk results
-let totalPages = 0;
-let cache = {};          // chunkNumber -> successful result (resume within session)
+let selectedFile = null, results = [], totalPages = 0, cache = {};
 
-// ---------------------------------------------------------------------------
-// File selection
-// ---------------------------------------------------------------------------
-els.drop.addEventListener('click', () => els.fileInput.click());
-els.fileInput.addEventListener('change', (e) => setFile(e.target.files[0]));
-['dragover', 'dragenter'].forEach(ev =>
-  els.drop.addEventListener(ev, (e) => { e.preventDefault(); els.drop.classList.add('drag'); }));
-['dragleave', 'drop'].forEach(ev =>
-  els.drop.addEventListener(ev, (e) => { e.preventDefault(); els.drop.classList.remove('drag'); }));
-els.drop.addEventListener('drop', (e) => {
-  if (e.dataTransfer.files.length) setFile(e.dataTransfer.files[0]);
-});
-
-function setFile(file) {
-  if (!file) return;
-  if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
-    alert('Please choose a PDF file.');
-    return;
-  }
-  selectedFile = file;
-  cache = {}; // new file => fresh run
-  els.fileLabel.textContent = `${file.name} (${(file.size / 1048576).toFixed(1)} MB)`;
-  refreshButton();
-}
-
-function refreshButton() {
-  els.processBtn.disabled = !(selectedFile && els.apiKey.value.trim());
-}
-els.apiKey.addEventListener('input', refreshButton);
-
-// ---------------------------------------------------------------------------
-// base64 encode a Uint8Array (chunked to avoid call-stack limits)
-// ---------------------------------------------------------------------------
-function bytesToBase64(bytes) {
-  let binary = '';
-  const step = 0x8000;
-  for (let i = 0; i < bytes.length; i += step) {
-    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
-  }
-  return btoa(binary);
+if (WORKER_URL === "PASTE_YOUR_WORKER_URL_HERE") {
+  els.setupNotice.classList.remove('hidden');
+  els.setupNotice.textContent =
+    "Setup not finished: the administrator still needs to connect the backend (Worker URL). The tool will not run until then.";
 }
 
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+function esc(s){ return String(s).replace(/[<>&]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[c])); }
 
-// ---------------------------------------------------------------------------
-// Call Gemini for one chunk (PDF bytes inline). 3 retries, increasing backoff.
-// ---------------------------------------------------------------------------
-async function processChunk(chunkBytes, start, end, apiKey, model) {
-  const base64 = bytesToBase64(chunkBytes);
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const body = {
-    systemInstruction: { parts: [{ text: EXTRACTION_SYSTEM_PROMPT }] },
-    contents: [{
-      parts: [
-        { inlineData: { mimeType: 'application/pdf', data: base64 } },
-        { text: buildUserPrompt(start, end) },
-      ],
-    }],
-    generationConfig: { maxOutputTokens: 16384, temperature: 0.1 },
-  };
+// ---- file selection ----
+els.drop.addEventListener('click', () => els.fileInput.click());
+els.fileInput.addEventListener('change', (e) => setFile(e.target.files[0]));
+['dragover','dragenter'].forEach(ev => els.drop.addEventListener(ev, (e) => { e.preventDefault(); els.drop.classList.add('drag'); }));
+['dragleave','drop'].forEach(ev => els.drop.addEventListener(ev, (e) => { e.preventDefault(); els.drop.classList.remove('drag'); }));
+els.drop.addEventListener('drop', (e) => { if (e.dataTransfer.files.length) setFile(e.dataTransfer.files[0]); });
 
+function setFile(file) {
+  if (!file) return;
+  if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) { alert('Please choose a PDF file.'); return; }
+  selectedFile = file; cache = {};
+  els.fileLabel.textContent = `${file.name} (${(file.size/1048576).toFixed(1)} MB)`;
+  refreshButton();
+}
+function refreshButton(){ els.processBtn.disabled = !(selectedFile && els.pw.value.trim()); }
+els.pw.addEventListener('input', refreshButton);
+
+// ---- base64 ----
+function bytesToBase64(bytes) {
+  let binary = ''; const step = 0x8000;
+  for (let i = 0; i < bytes.length; i += step) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
+  return btoa(binary);
+}
+
+// ---- call the Worker ----
+async function callWorker(payload) {
+  const resp = await fetch(WORKER_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const data = await resp.json().catch(() => ({ error: `HTTP ${resp.status}` }));
+  if (!resp.ok) { const e = new Error(data.error || `HTTP ${resp.status}`); e.httpStatus = resp.status; throw e; }
+  return data;
+}
+
+async function processChunk(chunkBytes, start, end, password) {
+  const dataB64 = bytesToBase64(chunkBytes);
   let lastErr = null;
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
-      const resp = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      if (!resp.ok) {
-        const errText = await resp.text();
-        const e = new Error(`HTTP ${resp.status}: ${errText.slice(0, 300)}`);
-        e.httpStatus = resp.status;
-        throw e;
-      }
-      const data = await resp.json();
-      if (data.promptFeedback && data.promptFeedback.blockReason) {
-        throw new Error(`Blocked: ${data.promptFeedback.blockReason}`);
-      }
-      const cand = data.candidates && data.candidates[0];
-      const parts = cand && cand.content && cand.content.parts;
-      const text = parts ? parts.map(p => p.text || '').join('') : '';
-      if (!text.trim()) throw new Error('Gemini returned an empty response.');
-      return text;
+      const data = await callWorker({ password, kind: 'pdf', model: MODEL, dataB64, start, end });
+      if (!data.text || !data.text.trim()) throw new Error('Empty response.');
+      return data.text;
     } catch (err) {
       lastErr = err;
-      // Fail fast on client errors (bad key, no access, model not found, bad request).
-      // Retrying these just wastes time — the result will be identical.
-      if (err.httpStatus && err.httpStatus >= 400 && err.httpStatus < 500 && err.httpStatus !== 429) {
-        throw err;
-      }
-      if (attempt < 3) await sleep(attempt * 5000); // 5s, 10s
+      if (err.httpStatus && err.httpStatus >= 400 && err.httpStatus < 500 && err.httpStatus !== 429) throw err;
+      if (attempt < 3) await sleep(attempt * 5000);
     }
   }
   throw lastErr;
 }
 
-// ---------------------------------------------------------------------------
-// Quick pre-flight: one tiny text-only call to verify key + model + connection.
-// Returns null on success, or an error message string on failure.
-// ---------------------------------------------------------------------------
-async function quickTest(apiKey, model) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  try {
-    const resp = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: 'Reply with the single word: OK' }] }],
-        generationConfig: { maxOutputTokens: 10 },
-      }),
-    });
-    if (!resp.ok) {
-      const t = await resp.text();
-      return `HTTP ${resp.status}: ${t.slice(0, 400)}`;
-    }
-    return null;
-  } catch (err) {
-    // A thrown fetch (not an HTTP status) usually means the network/CORS blocked it.
-    return `Network/CORS error: ${err.message || err}`;
-  }
-}
-
+// ---- Test access button ----
 els.testBtn.addEventListener('click', async () => {
-  const apiKey = els.apiKey.value.trim();
-  const model = els.model.value;
-  if (!apiKey) { showTest('bad', 'Paste your Gemini API key first.'); return; }
+  if (WORKER_URL === "PASTE_YOUR_WORKER_URL_HERE") { showTest('bad', 'Backend not connected yet (admin setup needed).'); return; }
+  const password = els.pw.value.trim();
+  if (!password) { showTest('bad', 'Enter your access password first.'); return; }
   els.testBtn.disabled = true;
-  showTest('info', 'Testing your key with ' + model + '…');
-  const err = await quickTest(apiKey, model);
-  els.testBtn.disabled = false;
-  if (err === null) {
-    showTest('ok', '✓ Your API key works with ' + model + '. You can process documents.');
-  } else {
-    showTest('bad', '✗ Test failed. Copy this and send it to support:\n\n' + err);
+  showTest('info', 'Testing access…');
+  try {
+    await callWorker({ password, kind: 'ping' });
+    showTest('ok', '✓ Access confirmed. You can process documents.');
+  } catch (err) {
+    showTest('bad', '✗ ' + (err.message || err));
   }
+  els.testBtn.disabled = false;
 });
-
 function showTest(kind, msg) {
-  els.testResult.innerHTML = '<div class="banner ' + kind +
-    '" style="white-space:pre-wrap;word-break:break-word;">' +
-    msg.replace(/[<>&]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[c])) + '</div>';
+  els.testResult.innerHTML = '<div class="banner ' + kind + '" style="white-space:pre-wrap;word-break:break-word;">' + esc(msg) + '</div>';
 }
 
-// ---------------------------------------------------------------------------
-// Main run
-// ---------------------------------------------------------------------------
+// ---- main run ----
 els.processBtn.addEventListener('click', () => run(false));
 els.retryBtn.addEventListener('click', () => run(true));
 
 async function run(retryOnly) {
-  const apiKey = els.apiKey.value.trim();
-  const model = els.model.value;
-  const ppc = parseInt(els.ppc.value, 10);
-  if (!apiKey || !selectedFile) return;
+  if (WORKER_URL === "PASTE_YOUR_WORKER_URL_HERE") { alert('The administrator has not finished setup yet.'); return; }
+  const password = els.pw.value.trim();
+  if (!password || !selectedFile) return;
 
-  els.processBtn.disabled = true;
-  els.retryBtn.disabled = true;
-  els.progressCard.classList.remove('hidden');
-  setBar(0);
+  els.processBtn.disabled = true; els.retryBtn.disabled = true;
+  els.progressCard.classList.remove('hidden'); setBar(0);
 
-  // Pre-flight: verify the key/model/connection BEFORE splitting 100+ chunks,
-  // so a bad key fails in 2 seconds instead of after a long, futile run.
-  setStatus('Checking your API key and connection…');
-  const preErr = await quickTest(apiKey, model);
-  if (preErr !== null) {
-    setStatus('');
-    els.progressCard.classList.add('hidden');
-    showTest('bad', '✗ Cannot reach Gemini, so processing was stopped before it started.\nCopy this and send it to support:\n\n' + preErr);
-    els.processBtn.disabled = false;
-    return;
+  // Pre-flight: check password/connection before splitting.
+  setStatus('Checking access…');
+  try { await callWorker({ password, kind: 'ping' }); }
+  catch (err) {
+    setStatus(''); els.progressCard.classList.add('hidden');
+    showTest('bad', '✗ Cannot start: ' + (err.message || err));
+    els.processBtn.disabled = false; return;
   }
 
   setStatus('Reading and splitting the PDF…');
-
-  // Load + split the PDF in the browser
   let srcDoc, chunkPlans;
   try {
     const arrayBuf = await selectedFile.arrayBuffer();
     srcDoc = await PDFLib.PDFDocument.load(arrayBuf, { ignoreEncryption: true });
     totalPages = srcDoc.getPageCount();
     chunkPlans = [];
-    for (let i = 0; i < totalPages; i += ppc) {
-      const startIdx = i;
-      const endIdx = Math.min(i + ppc, totalPages);
-      chunkPlans.push({
-        number: chunkPlans.length + 1,
-        start: startIdx + 1,
-        end: endIdx,
-        indices: Array.from({ length: endIdx - startIdx }, (_, k) => startIdx + k),
-      });
+    for (let i = 0; i < totalPages; i += PAGES_PER_CHUNK) {
+      const startIdx = i, endIdx = Math.min(i + PAGES_PER_CHUNK, totalPages);
+      chunkPlans.push({ number: chunkPlans.length + 1, start: startIdx + 1, end: endIdx,
+        indices: Array.from({ length: endIdx - startIdx }, (_, k) => startIdx + k) });
     }
   } catch (err) {
-    setStatus('');
-    alert('Could not read this PDF: ' + err.message);
-    els.processBtn.disabled = false;
-    return;
+    setStatus(''); alert('Could not read this PDF: ' + err.message); els.processBtn.disabled = false; return;
   }
 
   const total = chunkPlans.length;
   results = [];
-
   for (let i = 0; i < chunkPlans.length; i++) {
     const plan = chunkPlans[i];
     const label = `Chunk ${plan.number}/${total} (pages ${plan.start}-${plan.end})`;
 
-    // Resume: reuse a successful result from this session.
     if (cache[plan.number] && cache[plan.number].ok) {
       results.push(cache[plan.number]);
-      setStatus(`${label}: already done (reused).`);
-      setBar((i + 1) / total);
-      continue;
+      setStatus(`${label}: already done (reused).`); setBar((i + 1) / total); continue;
     }
 
     setStatus(`Processing ${label}…`);
     try {
-      // Build the chunk PDF bytes
       const chunkDoc = await PDFLib.PDFDocument.create();
       const copied = await chunkDoc.copyPages(srcDoc, plan.indices);
       copied.forEach(p => chunkDoc.addPage(p));
       const chunkBytes = await chunkDoc.save();
-
-      const text = await processChunk(chunkBytes, plan.start, plan.end, apiKey, model);
-      const res = { number: plan.number, start: plan.start, end: plan.end,
-                    ok: true, text, words: text.trim().split(/\s+/).length, error: null };
-      cache[plan.number] = res;
-      results.push(res);
+      const text = await processChunk(chunkBytes, plan.start, plan.end, password);
+      const res = { number: plan.number, start: plan.start, end: plan.end, ok: true, text, words: text.trim().split(/\s+/).length, error: null };
+      cache[plan.number] = res; results.push(res);
     } catch (err) {
       const msg = String(err.message || err);
       console.error(label + ' failed:', msg);
-      results.push({ number: plan.number, start: plan.start, end: plan.end,
-                     ok: false, text: '', words: 0, error: msg });
-
-      // Early abort: if the very first chunk fails, the rest almost certainly
-      // will too. Stop now and show the error instead of churning for an hour.
-      if (i === 0 && !retryOnly) {
-        setStatus('Stopped after the first chunk failed.');
-        setBar(1);
-        renderReport(total, true);
-        return;
-      }
+      results.push({ number: plan.number, start: plan.start, end: plan.end, ok: false, text: '', words: 0, error: msg });
+      if (i === 0 && !retryOnly) { setStatus('Stopped after the first chunk failed.'); setBar(1); renderReport(total, true); return; }
     }
-
     setBar((i + 1) / total);
-    if (i < chunkPlans.length - 1) await sleep(2000); // rate-limit courtesy
+    if (i < chunkPlans.length - 1) await sleep(2000);
   }
 
-  setStatus('Done.');
-  setBar(1);
-  renderReport(total);
+  setStatus('Done.'); setBar(1); renderReport(total, false);
 }
 
-function setBar(frac) { els.bar.style.width = Math.round(frac * 100) + '%'; }
-function setStatus(msg) { els.status.textContent = msg; }
+function setBar(frac){ els.bar.style.width = Math.round(frac * 100) + '%'; }
+function setStatus(msg){ els.status.textContent = msg; }
 
-// ---------------------------------------------------------------------------
-// Verification report + downloads
-// ---------------------------------------------------------------------------
-function esc(s) {
-  return String(s).replace(/[<>&]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
-}
-
+// ---- report + download ----
 function renderReport(total, aborted) {
-  els.reportCard.classList.remove('hidden');
-  els.reportBody.innerHTML = '';
+  els.reportCard.classList.remove('hidden'); els.reportBody.innerHTML = '';
   let succeeded = 0, pagesCovered = 0, firstError = null;
-
   results.forEach(r => {
     if (r.ok) { succeeded++; pagesCovered += (r.end - r.start + 1); }
-    else if (!firstError) { firstError = r.error; }
+    else if (!firstError) firstError = r.error;
     const detail = r.ok ? '' : esc(r.error || '');
     const tr = document.createElement('tr');
-    tr.innerHTML =
-      `<td>${r.number}</td>` +
-      `<td>${r.start}-${r.end}</td>` +
-      `<td><span class="badge ${r.ok ? 'ok' : 'bad'}">${r.ok ? 'Done' : 'FAILED'}</span></td>` +
-      `<td>${r.words}</td>` +
-      `<td>${r.ok ? '✓' : '—'}</td>` +
+    tr.innerHTML = `<td>${r.number}</td><td>${r.start}-${r.end}</td>` +
+      `<td><span class="badge ${r.ok?'ok':'bad'}">${r.ok?'Done':'FAILED'}</span></td>` +
+      `<td>${r.words}</td><td>${r.ok?'✓':'—'}</td>` +
       `<td style="max-width:320px;font-size:12px;color:var(--muted);word-break:break-word;">${detail}</td>`;
     els.reportBody.appendChild(tr);
   });
-
   if (succeeded === total) {
     els.banner.className = 'banner ok';
-    els.banner.textContent =
-      `All ${total} chunks were processed and included. Every one of the ${totalPages} pages is represented in the final file.`;
+    els.banner.textContent = `All ${total} chunks were processed and included. Every one of the ${totalPages} pages is represented in the final file.`;
     els.retryBtn.classList.add('hidden');
   } else {
-    els.banner.className = 'banner bad';
-    els.banner.style.whiteSpace = 'pre-wrap';
-    const lead = aborted
-      ? `Stopped early: the first chunk failed, so processing was halted to save you time. The error was:`
+    els.banner.className = 'banner bad'; els.banner.style.whiteSpace = 'pre-wrap';
+    const lead = aborted ? `Stopped early: the first chunk failed, so processing was halted. The error was:`
       : `${total - succeeded} of ${total} chunks failed. Pages covered: ${pagesCovered} of ${totalPages}.`;
-    els.banner.textContent =
-      `${lead}\n\n${firstError ? esc(firstError) : ''}\n\nCopy the message above and send it to support. Then you can click "Retry failed chunks".`;
-    els.retryBtn.classList.remove('hidden');
-    els.retryBtn.disabled = false;
+    els.banner.textContent = `${lead}\n\n${firstError ? esc(firstError) : ''}\n\nFix the issue, then click "Retry failed chunks".`;
+    els.retryBtn.classList.remove('hidden'); els.retryBtn.disabled = false;
   }
   els.processBtn.disabled = false;
 }
 
 function buildCoverageTableMd() {
-  const lines = ['| Chunk | Pages | Status | Words | Included |',
-                 '|------:|:------|:------:|------:|:--------:|'];
-  results.forEach(r => {
-    lines.push(`| ${r.number} | ${r.start}-${r.end} | ${r.ok ? 'Done' : 'FAILED'} | ${r.words} | ${r.ok ? 'Yes' : 'No'} |`);
-  });
+  const lines = ['| Chunk | Pages | Status | Words | Included |','|------:|:------|:------:|------:|:--------:|'];
+  results.forEach(r => lines.push(`| ${r.number} | ${r.start}-${r.end} | ${r.ok?'Done':'FAILED'} | ${r.words} | ${r.ok?'Yes':'No'} |`));
   return lines.join('\n');
 }
-
 function buildFinalMarkdown() {
-  const filename = selectedFile.name;
-  const num = results.length;
-  const succeeded = results.filter(r => r.ok).length;
-  const pagesCovered = results.filter(r => r.ok).reduce((s, r) => s + (r.end - r.start + 1), 0);
-  const date = new Date().toISOString().slice(0, 19).replace('T', ' ');
-
+  const filename = selectedFile.name, num = results.length;
+  const succeeded = results.filter(r=>r.ok).length;
+  const pagesCovered = results.filter(r=>r.ok).reduce((s,r)=>s+(r.end-r.start+1),0);
+  const date = new Date().toISOString().slice(0,19).replace('T',' ');
   let out = '';
-  out += `# Legal Analysis: ${filename}\n\n`;
-  out += `- **Document:** ${filename}\n`;
-  out += `- **Total pages:** ${totalPages}\n`;
-  out += `- **Number of chunks:** ${num}\n`;
-  out += `- **Chunks succeeded:** ${succeeded} of ${num}\n`;
-  out += `- **Pages covered by successful chunks:** ${pagesCovered} of ${totalPages}\n`;
-  out += `- **Date processed:** ${date}\n\n`;
+  out += `# Case File Reader AI — AI Clause Analyzer\n\n`;
+  out += `_Read Every Clause. Every Page. Nothing Missed._\n\n`;
+  out += `- **Document:** ${filename}\n- **File type:** PDF\n- **Total pages:** ${totalPages}\n`;
+  out += `- **Number of chunks:** ${num}\n- **Chunks succeeded:** ${succeeded} of ${num}\n`;
+  out += `- **Pages covered by successful chunks:** ${pagesCovered} of ${totalPages}\n- **Date processed:** ${date}\n\n`;
   out += `## Coverage & verification\n\n`;
-  out += (succeeded === num)
-    ? 'All chunks were processed and included below. Every page of the document is represented.\n\n'
-    : 'WARNING: One or more chunks failed and are missing below. Re-run those chunks before relying on this file.\n\n';
+  out += (succeeded === num) ? 'All chunks were processed and included below. Every page of the document is represented.\n\n'
+    : 'WARNING: One or more chunks failed and are missing below. Retry those chunks before relying on this file.\n\n';
   out += buildCoverageTableMd() + '\n\n---\n\n';
-
   results.forEach(r => {
     out += `# Chunk ${r.number} (Pages ${r.start}-${r.end})\n\n`;
     out += r.ok ? r.text.trim() : `_(This chunk FAILED to process: ${r.error})_`;
     out += '\n\n---\n\n';
   });
-
-  out += '_Generated by the Legal PDF Processor. Ready to upload to Claude Chat or Claude Code for questions and analysis._\n';
+  out += `_Generated by Case File Reader AI — Read Every Clause. Every Page. Nothing Missed._\n`;
   return out;
 }
-
 els.downloadBtn.addEventListener('click', () => {
   const md = buildFinalMarkdown();
   const stem = selectedFile.name.replace(/\.pdf$/i, '');
   const blob = new Blob([md], { type: 'text/markdown' });
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `${stem}_LEGAL_ANALYSIS.md`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(a.href);
+  a.href = URL.createObjectURL(blob); a.download = `${stem}_ANALYSIS.md`;
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(a.href);
 });
 </script>
 </body>
