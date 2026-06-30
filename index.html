@@ -59,11 +59,7 @@
   <div id="setupNotice" class="banner bad hidden"></div>
 
   <div class="card">
-    <div>
-      <label for="pw">Access password</label>
-      <input type="password" id="pw" placeholder="Enter the password your administrator gave you" autocomplete="off" />
-      <p class="hint">No API key needed — this tool is already configured. Just enter your access password.</p>
-    </div>
+    <p class="hint" style="margin:0;">No setup needed — just upload a PDF and click Process. The tool is already configured for you.</p>
   </div>
 
   <div class="card">
@@ -75,7 +71,7 @@
   </div>
 
   <button class="primary" id="processBtn" disabled>Process document</button>
-  <button class="secondary" id="testBtn">Test access first</button>
+  <button class="secondary" id="testBtn">Test connection first</button>
   <div id="testResult" style="margin-top:12px;"></div>
 
   <div class="card hidden" id="progressCard" style="margin-top:20px;">
@@ -114,7 +110,6 @@ const PAGES_PER_CHUNK = 20;   // fixed for maximum accuracy
 const MODEL = "gemini-2.5-flash";
 
 const els = {
-  pw: document.getElementById('pw'),
   drop: document.getElementById('drop'),
   fileInput: document.getElementById('fileInput'),
   fileLabel: document.getElementById('fileLabel'),
@@ -157,8 +152,7 @@ function setFile(file) {
   els.fileLabel.textContent = `${file.name} (${(file.size/1048576).toFixed(1)} MB)`;
   refreshButton();
 }
-function refreshButton(){ els.processBtn.disabled = !(selectedFile && els.pw.value.trim()); }
-els.pw.addEventListener('input', refreshButton);
+function refreshButton(){ els.processBtn.disabled = !selectedFile; }
 
 // ---- base64 ----
 function bytesToBase64(bytes) {
@@ -179,12 +173,12 @@ async function callWorker(payload) {
   return data;
 }
 
-async function processChunk(chunkBytes, start, end, password) {
+async function processChunk(chunkBytes, start, end) {
   const dataB64 = bytesToBase64(chunkBytes);
   let lastErr = null;
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
-      const data = await callWorker({ password, kind: 'pdf', model: MODEL, dataB64, start, end });
+      const data = await callWorker({ kind: 'pdf', model: MODEL, dataB64, start, end });
       if (!data.text || !data.text.trim()) throw new Error('Empty response.');
       return data.text;
     } catch (err) {
@@ -199,13 +193,11 @@ async function processChunk(chunkBytes, start, end, password) {
 // ---- Test access button ----
 els.testBtn.addEventListener('click', async () => {
   if (WORKER_URL === "PASTE_YOUR_WORKER_URL_HERE") { showTest('bad', 'Backend not connected yet (admin setup needed).'); return; }
-  const password = els.pw.value.trim();
-  if (!password) { showTest('bad', 'Enter your access password first.'); return; }
   els.testBtn.disabled = true;
-  showTest('info', 'Testing access…');
+  showTest('info', 'Testing connection…');
   try {
-    await callWorker({ password, kind: 'ping' });
-    showTest('ok', '✓ Access confirmed. You can process documents.');
+    await callWorker({ kind: 'ping' });
+    showTest('ok', '✓ Connection confirmed. You can process documents.');
   } catch (err) {
     showTest('bad', '✗ ' + (err.message || err));
   }
@@ -221,15 +213,14 @@ els.retryBtn.addEventListener('click', () => run(true));
 
 async function run(retryOnly) {
   if (WORKER_URL === "PASTE_YOUR_WORKER_URL_HERE") { alert('The administrator has not finished setup yet.'); return; }
-  const password = els.pw.value.trim();
-  if (!password || !selectedFile) return;
+  if (!selectedFile) return;
 
   els.processBtn.disabled = true; els.retryBtn.disabled = true;
   els.progressCard.classList.remove('hidden'); setBar(0);
 
-  // Pre-flight: check password/connection before splitting.
-  setStatus('Checking access…');
-  try { await callWorker({ password, kind: 'ping' }); }
+  // Pre-flight: check the connection before splitting.
+  setStatus('Checking connection…');
+  try { await callWorker({ kind: 'ping' }); }
   catch (err) {
     setStatus(''); els.progressCard.classList.add('hidden');
     showTest('bad', '✗ Cannot start: ' + (err.message || err));
@@ -269,7 +260,7 @@ async function run(retryOnly) {
       const copied = await chunkDoc.copyPages(srcDoc, plan.indices);
       copied.forEach(p => chunkDoc.addPage(p));
       const chunkBytes = await chunkDoc.save();
-      const text = await processChunk(chunkBytes, plan.start, plan.end, password);
+      const text = await processChunk(chunkBytes, plan.start, plan.end);
       const res = { number: plan.number, start: plan.start, end: plan.end, ok: true, text, words: text.trim().split(/\s+/).length, error: null };
       cache[plan.number] = res; results.push(res);
     } catch (err) {

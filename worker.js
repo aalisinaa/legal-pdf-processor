@@ -2,14 +2,12 @@
  * Case File Reader AI — Cloudflare Worker (secret backend)
  *
  * This holds your Gemini API key SECRETLY. The webpage never sees it.
- * The webpage sends each PDF chunk (or image) here with a shared password;
- * this Worker checks the password, adds your key, calls Gemini, and returns
- * the result.
+ * The webpage sends each PDF chunk (or image) here; this Worker adds your key,
+ * calls Gemini, and returns the result. No password — clients just upload.
  *
- * Set these two values in the Cloudflare dashboard under
+ * Set this value in the Cloudflare dashboard under
  *   Settings -> Variables and Secrets:
  *     GEMINI_API_KEY = your real Gemini key   (type: Secret)
- *     APP_PASSWORD   = a password you choose   (type: Secret)
  *
  * Only browsers on ALLOWED_ORIGIN may call this Worker.
  */
@@ -451,12 +449,7 @@ export default {
       return json({ error: "Invalid request body." }, 400);
     }
 
-    // Shared-password gate
-    if (!env.APP_PASSWORD || body.password !== env.APP_PASSWORD) {
-      return json({ error: "Wrong password. Contact your administrator." }, 401);
-    }
-
-    // A lightweight check used by the webpage's "Test access" button.
+    // A lightweight check used by the webpage's "Test connection" button.
     if (body.kind === "ping") {
       return json({ ok: true });
     }

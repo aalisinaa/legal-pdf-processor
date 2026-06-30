@@ -1,9 +1,10 @@
-# Case File Reader AI — Admin Setup (one time, ~15 minutes)
+# Case File Reader AI — Admin Setup (one time, ~10 minutes)
 
-This connects your secret Gemini key so lawyers can use the tool **without their
-own key**. You do this once. Lawyers never see any of this.
+This connects your secret Gemini key so clients can use the tool with **no key and
+no password** — they just open the link and upload. You do this once. Clients never
+see any of this.
 
-There are two parts:
+Two parts:
 1. Create a free **Cloudflare Worker** that holds your key secretly.
 2. Tell the webpage where that Worker lives.
 
@@ -12,41 +13,33 @@ There are two parts:
 ## Part 1 — Create the Worker (holds your key)
 
 1. Go to https://dash.cloudflare.com and **Sign up** for a free account (or log in).
-2. In the left menu, click **Compute (Workers)**  →  **Workers & Pages**.
-3. Click **Create**  →  **Start with Hello World!**  →  **Get started**.
-4. Give it a name, e.g. `casefile-reader`. Click **Deploy**.
-5. After it deploys, click **Edit code** (or **Continue to project** → **Edit code**).
-6. **Delete everything** in the code editor, then open the file `worker.js` from this
-   project, copy ALL of it, and paste it in. Click **Deploy** (top right).
-7. Copy the Worker's address — it looks like:
+2. Left menu: **Workers & Pages**  →  **Create**  →  **Start with Hello World!**  →  **Deploy**.
+3. After it deploys, click **Edit code**.
+4. **Delete everything** in the editor, then open the file `worker.js` from this
+   project, copy ALL of it, paste it in, and click **Deploy** (top right).
+5. Copy the Worker's address — it looks like:
    `https://casefile-reader.YOURNAME.workers.dev`
-   (You'll see it on the Worker's page. Save it — you need it in Part 2.)
+   (Save it — you need it in Part 2.)
 
-### Add your two secrets
-8. Go back to the Worker's page → **Settings** → **Variables and Secrets**
-   (older menus call this **Settings → Variables**).
-9. Add these two, each as type **Secret** (click **Encrypt**), then **Save / Deploy**:
+### Add your one secret
+6. Go to the Worker's page → **Settings** → **Variables and Secrets**.
+7. Add this, as type **Secret** (click **Encrypt**), then **Save / Deploy**:
    - **Name:** `GEMINI_API_KEY`  **Value:** your real Gemini key
      (get one at https://aistudio.google.com/apikey)
-   - **Name:** `APP_PASSWORD`  **Value:** a password you invent (e.g. `casefile2026`)
-     — this is what you give your lawyers.
 
-> If you ever want the webpage to live at a different address than
-> `https://aalisinaa.github.io`, change the `ALLOWED_ORIGIN` line at the top of
-> `worker.js` to match, then Deploy again.
+That's the only secret. There is no password.
 
 ---
 
 ## Part 2 — Connect the webpage to the Worker
 
-Send me (or paste into `index.html`) the Worker address from step 7. In `index.html`
-find this line near the top of the script:
+In `index.html`, near the top of the script, find:
 
 ```js
 const WORKER_URL = "PASTE_YOUR_WORKER_URL_HERE";
 ```
 
-Replace the placeholder with your Worker address, e.g.:
+Replace the placeholder with your Worker address:
 
 ```js
 const WORKER_URL = "https://casefile-reader.YOURNAME.workers.dev";
@@ -56,19 +49,35 @@ Save and push. The live page updates in about a minute.
 
 ---
 
-## Done — what to send your lawyers
+## Done — what to send your clients
 
-- **Link:** https://aalisinaa.github.io/legal-pdf-processor/
-- **Password:** the `APP_PASSWORD` you chose
+- **Just the link:** https://aalisinaa.github.io/legal-pdf-processor/
 
-They open the link, enter the password, upload a PDF, click **Process document**,
-and download the analysis. They never need a Gemini key.
+They open it, upload a PDF, click **Process document**, and download the analysis.
+Nothing else.
 
 ---
 
+## IMPORTANT — protect your spending (read this)
+
+Because there is no password, anyone who gets the link can use your key. To make sure
+that can never cost you money:
+
+- **Keep your Gemini key on the FREE tier (do not enable billing on it).** On the free
+  tier the key simply stops working when the daily free limit is reached — it can never
+  run up a charge. This is the safest setting for an open client test.
+- If you later enable billing for bigger documents, set a **budget cap / alert** in
+  Google Cloud Billing so you're never surprised.
+- Share the link only with the clients you want testing it. It's unlisted, so no one
+  finds it by accident.
+
+> Trade-off to know: on the free tier, very large PDFs (hundreds of pages) may hit the
+> daily limit and some chunks will fail. Normal-size documents are fine. If clients need
+> huge files with no limits, that's when you'd enable billing (with a budget cap).
+
 ## Notes
-- Your key is stored only inside Cloudflare as an encrypted Secret. It is never in
-  the webpage and never on GitHub.
-- The password is a light gate to stop strangers from using your key. To change it,
-  edit `APP_PASSWORD` in the Worker and tell your lawyers the new one.
+- Your key is stored only inside Cloudflare as an encrypted Secret. It is never in the
+  webpage and never on GitHub.
 - Free Cloudflare Workers allow 100,000 requests/day — far more than enough.
+- To change the webpage address Cloudflare trusts, edit the `ALLOWED_ORIGIN` line at the
+  top of `worker.js` and Deploy again.
