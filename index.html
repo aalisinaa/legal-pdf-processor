@@ -59,15 +59,15 @@
   <div id="setupNotice" class="banner bad hidden"></div>
 
   <div class="card">
-    <p class="hint" style="margin:0;">No setup needed — just upload a PDF and click Process. The tool is already configured for you.</p>
+    <p class="hint" style="margin:0;">No setup needed. Just upload a PDF or image and click Process. The tool is already configured for you.</p>
   </div>
 
   <div class="card">
     <div class="drop" id="drop">
-      <p><strong>Click to choose a PDF</strong> or drag it here</p>
+      <p><strong>Click to choose a PDF or image</strong> or drag it here</p>
       <span id="fileLabel">No file selected</span>
     </div>
-    <input type="file" id="fileInput" accept="application/pdf" class="hidden" />
+    <input type="file" id="fileInput" accept="application/pdf,image/*,.jpg,.jpeg,.png,.tif,.tiff,.bmp,.webp,.gif,.heic" class="hidden" />
   </div>
 
   <button class="primary" id="processBtn" disabled>Process document</button>
@@ -96,13 +96,13 @@
     </div>
   </div>
 
-  <p class="footnote">Keep this tab open while processing. Large documents can take many minutes — each section is a separate AI call. Pages are analyzed 20 at a time for maximum accuracy.</p>
+  <p class="footnote">Keep this tab open while processing. Large documents can take many minutes, because each section is a separate AI call. Pages are analyzed 20 at a time for maximum accuracy.</p>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
 <script>
 // ===========================================================================
-// CONFIG — the admin pastes the Cloudflare Worker URL here after deploying it.
+// CONFIG: the admin pastes the Cloudflare Worker URL here after deploying it.
 // ===========================================================================
 const WORKER_URL = "https://tiny-violet-37e8.sina-businesses.workers.dev";
 
@@ -127,7 +127,7 @@ const els = {
   retryBtn: document.getElementById('retryBtn'),
 };
 
-let selectedFile = null, results = [], totalPages = 0, cache = {};
+let selectedFile = null, fileKind = 'pdf', results = [], totalPages = 0, cache = {};
 
 if (WORKER_URL === "PASTE_YOUR_WORKER_URL_HERE") {
   els.setupNotice.classList.remove('hidden');
@@ -147,7 +147,11 @@ els.drop.addEventListener('drop', (e) => { if (e.dataTransfer.files.length) setF
 
 function setFile(file) {
   if (!file) return;
-  if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) { alert('Please choose a PDF file.'); return; }
+  const name = file.name.toLowerCase();
+  const isPdf = file.type === 'application/pdf' || name.endsWith('.pdf');
+  const isImage = (file.type && file.type.startsWith('image/')) || /\.(jpe?g|png|tiff?|bmp|webp|gif|heic)$/.test(name);
+  if (!isPdf && !isImage) { alert('Please choose a PDF or image file (JPG, PNG, scan, etc.).'); return; }
+  fileKind = isPdf ? 'pdf' : 'image';
   selectedFile = file; cache = {};
   els.fileLabel.textContent = `${file.name} (${(file.size/1048576).toFixed(1)} MB)`;
   refreshButton();
@@ -181,6 +185,25 @@ async function processChunk(chunkBytes, start, end) {
       const data = await callWorker({ kind: 'pdf', model: MODEL, dataB64, start, end });
       if (!data.text || !data.text.trim()) throw new Error('Empty response.');
       return data.text;
+    } catch (err) {
+      lastErr = err;
+      if (err.httpStatus && err.httpStatus >= 400 && err.httpStatus < 500 && err.httpStatus !== 429) throw err;
+      if (attempt < 3) await sleep(attempt * 5000);
+    }
+  }
+  throw lastErr;
+}
+
+async function processImage(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const data = bytesToBase64(bytes);
+  const mimeType = file.type || 'image/png';
+  let lastErr = null;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const resp = await callWorker({ kind: 'image', model: MODEL, images: [{ mimeType, data }] });
+      if (!resp.text || !resp.text.trim()) throw new Error('Empty response.');
+      return resp.text;
     } catch (err) {
       lastErr = err;
       if (err.httpStatus && err.httpStatus >= 400 && err.httpStatus < 500 && err.httpStatus !== 429) throw err;
@@ -225,6 +248,24 @@ async function run(retryOnly) {
     setStatus(''); els.progressCard.classList.add('hidden');
     showTest('bad', '✗ Cannot start: ' + (err.message || err));
     els.processBtn.disabled = false; return;
+  }
+
+  // ---- Image path: a single unit, no splitting ----
+  if (fileKind === 'image') {
+    totalPages = 1;
+    results = [];
+    if (cache[1] && cache[1].ok) {
+      results.push(cache[1]); setBar(1); setStatus('Done.'); renderReport(1, false); return;
+    }
+    setStatus('Processing the image…');
+    try {
+      const text = await processImage(selectedFile);
+      const res = { number: 1, start: 1, end: 1, ok: true, text, words: text.trim().split(/\s+/).length, error: null };
+      cache[1] = res; results.push(res);
+    } catch (err) {
+      results.push({ number: 1, start: 1, end: 1, ok: false, text: '', words: 0, error: String(err.message || err) });
+    }
+    setBar(1); setStatus('Done.'); renderReport(1, false); return;
   }
 
   setStatus('Reading and splitting the PDF…');
@@ -287,16 +328,19 @@ function renderReport(total, aborted) {
     if (r.ok) { succeeded++; pagesCovered += (r.end - r.start + 1); }
     else if (!firstError) firstError = r.error;
     const detail = r.ok ? '' : esc(r.error || '');
+    const pagesCell = fileKind === 'image' ? 'Image' : `${r.start}-${r.end}`;
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${r.number}</td><td>${r.start}-${r.end}</td>` +
+    tr.innerHTML = `<td>${r.number}</td><td>${pagesCell}</td>` +
       `<td><span class="badge ${r.ok?'ok':'bad'}">${r.ok?'Done':'FAILED'}</span></td>` +
-      `<td>${r.words}</td><td>${r.ok?'✓':'—'}</td>` +
+      `<td>${r.words}</td><td>${r.ok?'✓':'✗'}</td>` +
       `<td style="max-width:320px;font-size:12px;color:var(--muted);word-break:break-word;">${detail}</td>`;
     els.reportBody.appendChild(tr);
   });
   if (succeeded === total) {
     els.banner.className = 'banner ok';
-    els.banner.textContent = `All ${total} chunks were processed and included. Every one of the ${totalPages} pages is represented in the final file.`;
+    els.banner.textContent = fileKind === 'image'
+      ? 'The image was processed and included in the final file.'
+      : `All ${total} chunks were processed and included. Every one of the ${totalPages} pages is represented in the final file.`;
     els.retryBtn.classList.add('hidden');
   } else {
     els.banner.className = 'banner bad'; els.banner.style.whiteSpace = 'pre-wrap';
@@ -310,7 +354,10 @@ function renderReport(total, aborted) {
 
 function buildCoverageTableMd() {
   const lines = ['| Chunk | Pages | Status | Words | Included |','|------:|:------|:------:|------:|:--------:|'];
-  results.forEach(r => lines.push(`| ${r.number} | ${r.start}-${r.end} | ${r.ok?'Done':'FAILED'} | ${r.words} | ${r.ok?'Yes':'No'} |`));
+  results.forEach(r => {
+    const p = fileKind === 'image' ? 'Image' : `${r.start}-${r.end}`;
+    lines.push(`| ${r.number} | ${p} | ${r.ok?'Done':'FAILED'} | ${r.words} | ${r.ok?'Yes':'No'} |`);
+  });
   return lines.join('\n');
 }
 function buildFinalMarkdown() {
@@ -318,27 +365,35 @@ function buildFinalMarkdown() {
   const succeeded = results.filter(r=>r.ok).length;
   const pagesCovered = results.filter(r=>r.ok).reduce((s,r)=>s+(r.end-r.start+1),0);
   const date = new Date().toISOString().slice(0,19).replace('T',' ');
+  const isImage = fileKind === 'image';
   let out = '';
-  out += `# Case File Reader AI — AI Clause Analyzer\n\n`;
+  out += `# Case File Reader AI: AI Clause Analyzer\n\n`;
   out += `_Read Every Clause. Every Page. Nothing Missed._\n\n`;
-  out += `- **Document:** ${filename}\n- **File type:** PDF\n- **Total pages:** ${totalPages}\n`;
+  out += `- **Document:** ${filename}\n- **File type:** ${isImage ? 'Image' : 'PDF'}\n`;
+  if (!isImage) out += `- **Total pages:** ${totalPages}\n`;
   out += `- **Number of chunks:** ${num}\n- **Chunks succeeded:** ${succeeded} of ${num}\n`;
-  out += `- **Pages covered by successful chunks:** ${pagesCovered} of ${totalPages}\n- **Date processed:** ${date}\n\n`;
+  if (!isImage) out += `- **Pages covered by successful chunks:** ${pagesCovered} of ${totalPages}\n`;
+  out += `- **Date processed:** ${date}\n\n`;
   out += `## Coverage & verification\n\n`;
-  out += (succeeded === num) ? 'All chunks were processed and included below. Every page of the document is represented.\n\n'
-    : 'WARNING: One or more chunks failed and are missing below. Retry those chunks before relying on this file.\n\n';
+  if (succeeded === num) {
+    out += isImage ? 'The image was processed and included below.\n\n'
+      : 'All chunks were processed and included below. Every page of the document is represented.\n\n';
+  } else {
+    out += 'WARNING: One or more chunks failed and are missing below. Retry those chunks before relying on this file.\n\n';
+  }
   out += buildCoverageTableMd() + '\n\n---\n\n';
   results.forEach(r => {
-    out += `# Chunk ${r.number} (Pages ${r.start}-${r.end})\n\n`;
+    const head = isImage ? 'Image' : `Pages ${r.start}-${r.end}`;
+    out += `# Chunk ${r.number} (${head})\n\n`;
     out += r.ok ? r.text.trim() : `_(This chunk FAILED to process: ${r.error})_`;
     out += '\n\n---\n\n';
   });
-  out += `_Generated by Case File Reader AI — Read Every Clause. Every Page. Nothing Missed._\n`;
+  out += `_Generated by Case File Reader AI. Read Every Clause. Every Page. Nothing Missed._\n`;
   return out;
 }
 els.downloadBtn.addEventListener('click', () => {
   const md = buildFinalMarkdown();
-  const stem = selectedFile.name.replace(/\.pdf$/i, '');
+  const stem = selectedFile.name.replace(/\.[^.]+$/, '');
   const blob = new Blob([md], { type: 'text/markdown' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = `${stem}_ANALYSIS.md`;
