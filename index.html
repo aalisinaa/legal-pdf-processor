@@ -101,7 +101,7 @@
     </div>
     <div class="dl-row">
       <button class="primary" id="downloadBtn" style="max-width:320px;">⬇ Download final markdown</button>
-      <button class="secondary" id="retryBtn" class="hidden" style="max-width:240px;">Retry failed chunks</button>
+      <button class="secondary hidden" id="retryBtn" style="max-width:240px;">Retry failed chunks</button>
     </div>
   </div>
 
@@ -137,6 +137,7 @@ const els = {
 };
 
 let selectedFile = null, fileKind = 'pdf', results = [], totalPages = 0, cache = {};
+let pdfState = { srcDoc: null, plans: [] };
 
 if (WORKER_URL === "PASTE_YOUR_WORKER_URL_HERE") {
   els.setupNotice.classList.remove('hidden');
@@ -161,7 +162,7 @@ function setFile(file) {
   const isImage = (file.type && file.type.startsWith('image/')) || /\.(jpe?g|png|tiff?|bmp|webp|gif|heic)$/.test(name);
   if (!isPdf && !isImage) { alert('Please choose a PDF or image file (JPG, PNG, scan, etc.).'); return; }
   fileKind = isPdf ? 'pdf' : 'image';
-  selectedFile = file; cache = {};
+  selectedFile = file; cache = {}; results = []; pdfState = { srcDoc: null, plans: [] };
   els.fileLabel.textContent = `${file.name} (${(file.size/1048576).toFixed(1)} MB)`;
   refreshButton();
 }
@@ -189,7 +190,7 @@ async function callWorker(payload) {
 async function processChunk(chunkBytes, start, end) {
   const dataB64 = bytesToBase64(chunkBytes);
   let lastErr = null;
-  for (let attempt = 1; attempt <= 3; attempt++) {
+  for (let attempt = 1; attempt <= 4; attempt++) {
     try {
       const data = await callWorker({ kind: 'pdf', model: MODEL, dataB64, start, end });
       if (!data.text || !data.text.trim()) throw new Error('Empty response.');
@@ -197,7 +198,7 @@ async function processChunk(chunkBytes, start, end) {
     } catch (err) {
       lastErr = err;
       if (err.httpStatus && err.httpStatus >= 400 && err.httpStatus < 500 && err.httpStatus !== 429) throw err;
-      if (attempt < 3) await sleep(attempt * 5000);
+      if (attempt < 4) await sleep(attempt * 5000); // 5s, 10s, 15s (helps transient 503 timeouts)
     }
   }
   throw lastErr;
@@ -256,7 +257,7 @@ async function run(retryOnly) {
   catch (err) {
     setStatus(''); els.progressCard.classList.add('hidden');
     showTest('bad', '✗ Cannot start: ' + (err.message || err));
-    els.processBtn.disabled = false; return;
+    els.processBtn.disabled = false; els.retryBtn.disabled = false; return;
   }
 
   // ---- Image path: a single unit, no splitting ----
@@ -277,50 +278,64 @@ async function run(retryOnly) {
     setBar(1); setStatus('Done.'); renderReport(1, false); return;
   }
 
-  setStatus('Reading and splitting the PDF…');
-  let srcDoc, chunkPlans;
-  try {
-    const arrayBuf = await selectedFile.arrayBuffer();
-    srcDoc = await PDFLib.PDFDocument.load(arrayBuf, { ignoreEncryption: true });
-    totalPages = srcDoc.getPageCount();
-    chunkPlans = [];
-    for (let i = 0; i < totalPages; i += PAGES_PER_CHUNK) {
-      const startIdx = i, endIdx = Math.min(i + PAGES_PER_CHUNK, totalPages);
-      chunkPlans.push({ number: chunkPlans.length + 1, start: startIdx + 1, end: endIdx,
-        indices: Array.from({ length: endIdx - startIdx }, (_, k) => startIdx + k) });
+  // Split once and remember it, so "Retry failed chunks" does not re-read the whole file.
+  if (!retryOnly || !pdfState.srcDoc) {
+    setStatus('Reading and splitting the PDF…');
+    try {
+      const arrayBuf = await selectedFile.arrayBuffer();
+      const srcDoc = await PDFLib.PDFDocument.load(arrayBuf, { ignoreEncryption: true });
+      totalPages = srcDoc.getPageCount();
+      const plans = [];
+      for (let i = 0; i < totalPages; i += PAGES_PER_CHUNK) {
+        const startIdx = i, endIdx = Math.min(i + PAGES_PER_CHUNK, totalPages);
+        plans.push({ number: plans.length + 1, start: startIdx + 1, end: endIdx,
+          indices: Array.from({ length: endIdx - startIdx }, (_, k) => startIdx + k) });
+      }
+      pdfState = { srcDoc, plans };
+      results = plans.map(p => ({ number: p.number, start: p.start, end: p.end, ok: false, text: '', words: 0, error: 'Not processed yet.' }));
+    } catch (err) {
+      setStatus(''); alert('Could not read this PDF: ' + err.message);
+      els.processBtn.disabled = false; els.retryBtn.disabled = false; return;
     }
-  } catch (err) {
-    setStatus(''); alert('Could not read this PDF: ' + err.message); els.processBtn.disabled = false; return;
   }
 
-  const total = chunkPlans.length;
-  results = [];
-  for (let i = 0; i < chunkPlans.length; i++) {
-    const plan = chunkPlans[i];
+  const { srcDoc, plans } = pdfState;
+  const total = plans.length;
+
+  // Pull in any chunks already done (from a prior run) so they show as done.
+  plans.forEach(p => { if (cache[p.number] && cache[p.number].ok) results[p.number - 1] = cache[p.number]; });
+
+  // Work list: only the chunks not yet successfully done. On retry this is exactly the failed ones.
+  const todo = plans.filter(p => !(cache[p.number] && cache[p.number].ok));
+  if (todo.length === 0) { setStatus('Done.'); setBar(1); renderReport(total, false); return; }
+
+  setStatus(retryOnly ? `Retrying ${todo.length} failed chunk(s)…` : `Processing ${total} chunks…`);
+  // Scroll the live progress into view so it is obvious that work is happening.
+  els.progressCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+  let processed = total - todo.length;
+  setBar(total ? processed / total : 0);
+
+  for (let idx = 0; idx < todo.length; idx++) {
+    const plan = todo[idx];
     const label = `Chunk ${plan.number}/${total} (pages ${plan.start}-${plan.end})`;
-
-    if (cache[plan.number] && cache[plan.number].ok) {
-      results.push(cache[plan.number]);
-      setStatus(`${label}: already done (reused).`); setBar((i + 1) / total); continue;
-    }
-
     setStatus(`Processing ${label}…`);
     try {
       const chunkDoc = await PDFLib.PDFDocument.create();
       const copied = await chunkDoc.copyPages(srcDoc, plan.indices);
-      copied.forEach(p => chunkDoc.addPage(p));
+      copied.forEach(pg => chunkDoc.addPage(pg));
       const chunkBytes = await chunkDoc.save();
       const text = await processChunk(chunkBytes, plan.start, plan.end);
       const res = { number: plan.number, start: plan.start, end: plan.end, ok: true, text, words: text.trim().split(/\s+/).length, error: null };
-      cache[plan.number] = res; results.push(res);
+      cache[plan.number] = res; results[plan.number - 1] = res;
     } catch (err) {
       const msg = String(err.message || err);
       console.error(label + ' failed:', msg);
-      results.push({ number: plan.number, start: plan.start, end: plan.end, ok: false, text: '', words: 0, error: msg });
-      if (i === 0 && !retryOnly) { setStatus('Stopped after the first chunk failed.'); setBar(1); renderReport(total, true); return; }
+      results[plan.number - 1] = { number: plan.number, start: plan.start, end: plan.end, ok: false, text: '', words: 0, error: msg };
     }
-    setBar((i + 1) / total);
-    if (i < chunkPlans.length - 1) await sleep(2000);
+    processed++;
+    setBar(processed / total);
+    if (idx < todo.length - 1) await sleep(2000);
   }
 
   setStatus('Done.'); setBar(1); renderReport(total, false);
